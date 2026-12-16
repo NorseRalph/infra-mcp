@@ -2,6 +2,10 @@
 
 [![CI](https://github.com/NorseRalph/infra-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/NorseRalph/infra-mcp/actions/workflows/ci.yml)
 
+![Demo: kubectl shows the broken demo pods, then Claude Code explains why each is unhealthy](docs/demo.gif)
+
+The demo passes `--allowedTools mcp__infra-mcp__k8s_unhealthy_pods` because `claude -p` cannot show permission prompts; it pre-approves only that one read-only tool.
+
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in Go that lets an AI assistant inspect infrastructure. Milestone 1 ships one tool, `k8s_unhealthy_pods`, over stdio.
 
 ## Tools
@@ -9,6 +13,15 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in 
 | Tool | What it does | Writes? |
 |---|---|---|
 | `k8s_unhealthy_pods` | Lists pods that are CrashLoopBackOff, ImagePullBackOff, Unschedulable, Failed, NotReady, Flapping (Running now but restarted 3+ times in the last 10 minutes) or exited non-zero, with the most specific reason. Args: `namespace` (empty = all), `limit` (default 50, max 200). | No |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  CC["Claude Code"] -->|"stdio, JSON-RPC"| MCP["infra-mcp"]
+  MCP -->|"read-only ServiceAccount token"| API["Kubernetes API server"]
+  RBAC["RBAC ClusterRole infra-mcp-reader<br/>get, list pods only"] -.->|"authorizes"| API
+```
 
 ## Layout
 
