@@ -1,0 +1,86 @@
+# Fixed versions of the broken-demo.yaml workloads. Apply over the broken demo
+# to make every pod in "demo" healthy; k8s_unhealthy_pods should then return nothing.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+# 1) Healthy baseline: unchanged.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web-ok, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: web-ok}}
+  template:
+    metadata: {labels: {app: web-ok}}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          resources: {requests: {cpu: 10m, memory: 16Mi}}
+---
+# 2) Was CrashLoopBackOff: the command always exited 1. Placeholder that stays up
+#    until a real API image exists.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api-crashloop, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: api-crashloop}}
+  template:
+    metadata: {labels: {app: api-crashloop}}
+    spec:
+      containers:
+        - name: api
+          image: busybox:1.36
+          command: ["sh", "-c", "echo api placeholder running; exec sleep infinity"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}}
+---
+# 3) Was ImagePullBackOff: use a tag that exists.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker-badimage, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: worker-badimage}}
+  template:
+    metadata: {labels: {app: worker-badimage}}
+    spec:
+      containers:
+        - name: worker
+          image: nginx:1.27-alpine
+          resources: {requests: {cpu: 10m, memory: 16Mi}}
+---
+# 4) Was Unschedulable: request a memory amount a kind node can satisfy.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cache-toobig, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cache-toobig}}
+  template:
+    metadata: {labels: {app: cache-toobig}}
+    spec:
+      containers:
+        - name: cache
+          image: nginx:1.27-alpine
+          resources: {requests: {cpu: 10m, memory: 512Mi}}
+---
+# 5) Was NotReady: probe the port nginx actually listens on.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: frontend-notready, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: frontend-notready}}
+  template:
+    metadata: {labels: {app: frontend-notready}}
+    spec:
+      containers:
+        - name: frontend
+          image: nginx:1.27-alpine
+          readinessProbe:
+            httpGet: {path: /, port: 80}
+            periodSeconds: 5
+          resources: {requests: {cpu: 10m, memory: 16Mi}}

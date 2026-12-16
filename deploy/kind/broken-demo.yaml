@@ -1,0 +1,84 @@
+# Demo workloads with deliberate, well-known failure modes. Public images only.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+# 1) Healthy baseline: should NOT appear in k8s_unhealthy_pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web-ok, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: web-ok}}
+  template:
+    metadata: {labels: {app: web-ok}}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          resources: {requests: {cpu: 10m, memory: 16Mi}}
+---
+# 2) CrashLoopBackOff: process exits 1 after a few seconds.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api-crashloop, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: api-crashloop}}
+  template:
+    metadata: {labels: {app: api-crashloop}}
+    spec:
+      containers:
+        - name: api
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'FATAL: DATABASE_URL not set' >&2; sleep 3; exit 1"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}}
+---
+# 3) ImagePullBackOff: tag does not exist.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker-badimage, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: worker-badimage}}
+  template:
+    metadata: {labels: {app: worker-badimage}}
+    spec:
+      containers:
+        - name: worker
+          image: nginx:0.0.0-does-not-exist
+          resources: {requests: {cpu: 10m, memory: 16Mi}}
+---
+# 4) Unschedulable: asks for more memory than a laptop kind node has.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cache-toobig, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cache-toobig}}
+  template:
+    metadata: {labels: {app: cache-toobig}}
+    spec:
+      containers:
+        - name: cache
+          image: nginx:1.27-alpine
+          resources: {requests: {cpu: 10m, memory: 512Gi}}
+---
+# 5) NotReady: runs fine but the readiness probe hits a port nothing listens on.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: frontend-notready, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: frontend-notready}}
+  template:
+    metadata: {labels: {app: frontend-notready}}
+    spec:
+      containers:
+        - name: frontend
+          image: nginx:1.27-alpine
+          readinessProbe:
+            httpGet: {path: /, port: 9999}
+            periodSeconds: 5
+          resources: {requests: {cpu: 10m, memory: 16Mi}}
