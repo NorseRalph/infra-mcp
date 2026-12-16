@@ -1,5 +1,7 @@
 # infra-mcp
 
+[![CI](https://github.com/NorseRalph/infra-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/NorseRalph/infra-mcp/actions/workflows/ci.yml)
+
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in Go that lets an AI assistant inspect infrastructure. Milestone 1 ships one tool, `k8s_unhealthy_pods`, over stdio.
 
 ## Tools

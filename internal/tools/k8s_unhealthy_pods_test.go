@@ -30,14 +30,14 @@ func TestToolOverMCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ss.Close()
+	t.Cleanup(func() { _ = ss.Close() })
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "test-client"}, nil)
 	session, err := client.Connect(ctx, ct, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer session.Close()
+	t.Cleanup(func() { _ = session.Close() })
 
 	tools, err := session.ListTools(ctx, nil)
 	if err != nil {
