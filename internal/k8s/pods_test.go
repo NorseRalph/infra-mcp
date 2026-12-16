@@ -15,6 +15,17 @@ func waiting(reason string) corev1.ContainerStatus {
 }
 
 func TestClassify(t *testing.T) {
+	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
+	runningReady := func(restarts int32, lastExit time.Time) corev1.Pod {
+		cs := corev1.ContainerStatus{
+			Name: "app", Ready: true, RestartCount: restarts,
+			State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}},
+		}
+		if !lastExit.IsZero() {
+			cs.LastTerminationState.Terminated = &corev1.ContainerStateTerminated{ExitCode: 1, Reason: "Error", FinishedAt: metav1.NewTime(lastExit)}
+		}
+		return corev1.Pod{Status: corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{cs}}}
+	}
 	tests := []struct {
 		name       string
 		pod        corev1.Pod
@@ -67,10 +78,24 @@ func TestClassify(t *testing.T) {
 			wantBad:    true,
 			wantReason: "NotReady",
 		},
+		{
+			name:       "flapping: running and ready right now, but 6 restarts, last one 30s ago",
+			pod:        runningReady(6, now.Add(-30*time.Second)),
+			wantBad:    true,
+			wantReason: "Flapping",
+		},
+		{
+			name: "recovered: 6 restarts but the last was an hour ago",
+			pod:  runningReady(6, now.Add(-time.Hour)),
+		},
+		{
+			name: "one-off restart is not flapping",
+			pod:  runningReady(1, now.Add(-30*time.Second)),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			reason, _, bad := Classify(&tt.pod)
+			reason, _, bad := Classify(&tt.pod, now)
 			if bad != tt.wantBad || reason != tt.wantReason {
 				t.Errorf("Classify() = (%q, %v), want (%q, %v)", reason, bad, tt.wantReason, tt.wantBad)
 			}

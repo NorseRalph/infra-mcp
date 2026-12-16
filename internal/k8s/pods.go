@@ -13,6 +13,14 @@ import (
 	"k8s.io/client-go/kubernetes"
 )
 
+// Flapping detection: a container that has restarted at least
+// flapRestarts times, most recently within flapWindow, is unhealthy even if
+// it happens to be Running and Ready at the moment we look.
+const (
+	flapRestarts = 3
+	flapWindow   = 10 * time.Minute
+)
+
 // maxMessageLen caps free-text fields from the API server so one noisy pod
 // cannot flood the model's context window.
 const maxMessageLen = 300
@@ -41,7 +49,7 @@ func ListUnhealthyPods(ctx context.Context, cs kubernetes.Interface, namespace s
 	var issues []PodIssue
 	for i := range list.Items {
 		p := &list.Items[i]
-		reason, msg, bad := Classify(p)
+		reason, msg, bad := Classify(p, now)
 		if !bad {
 			continue
 		}
@@ -72,8 +80,9 @@ func ListUnhealthyPods(ctx context.Context, cs kubernetes.Interface, namespace s
 }
 
 // Classify decides whether a pod is unhealthy and why. It is a pure function
-// so it can be unit-tested without a cluster.
-func Classify(p *corev1.Pod) (reason, message string, unhealthy bool) {
+// (now is passed in, not read from the clock) so it can be unit-tested
+// without a cluster.
+func Classify(p *corev1.Pod, now time.Time) (reason, message string, unhealthy bool) {
 	switch p.Status.Phase {
 	case corev1.PodSucceeded:
 		return "", "", false // finished Job pods are fine
@@ -112,6 +121,16 @@ func Classify(p *corev1.Pod) (reason, message string, unhealthy bool) {
 			if !cs.Ready && cs.State.Running != nil {
 				return "NotReady", fmt.Sprintf("container %q is running but not ready", cs.Name), true
 			}
+		}
+	}
+
+	// Flapping: looks healthy right now, but keeps dying. Without this check
+	// a CrashLoopBackOff pod is reported healthy during the seconds it runs.
+	for _, cs := range p.Status.ContainerStatuses {
+		t := cs.LastTerminationState.Terminated
+		if cs.RestartCount >= flapRestarts && t != nil && now.Sub(t.FinishedAt.Time) < flapWindow {
+			return "Flapping", fmt.Sprintf("container %q restarted %d times, last exit code %d (%s) %s ago",
+				cs.Name, cs.RestartCount, t.ExitCode, t.Reason, now.Sub(t.FinishedAt.Time).Round(time.Second)), true
 		}
 	}
 	return "", "", false

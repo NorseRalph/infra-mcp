@@ -8,7 +8,7 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in 
 
 | Tool | What it does | Writes? |
 |---|---|---|
-| `k8s_unhealthy_pods` | Lists pods that are CrashLoopBackOff, ImagePullBackOff, Unschedulable, Failed, NotReady or exited non-zero, with the most specific reason. Args: `namespace` (empty = all), `limit` (default 50, max 200). | No |
+| `k8s_unhealthy_pods` | Lists pods that are CrashLoopBackOff, ImagePullBackOff, Unschedulable, Failed, NotReady, Flapping (Running now but restarted 3+ times in the last 10 minutes) or exited non-zero, with the most specific reason. Args: `namespace` (empty = all), `limit` (default 50, max 200). | No |
 
 ## Layout
 
@@ -21,6 +21,8 @@ infra-mcp/
 ├── internal/tools/k8s_unhealthy_pods_test.go  # MCP client<->server test in memory
 ├── deploy/kind/cluster.yaml       # local kind cluster
 ├── deploy/kind/broken-demo.yaml   # 1 healthy + 4 deliberately broken deployments
+├── deploy/rbac/readonly.yaml      # ServiceAccount + ClusterRole: get/list pods only
+├── hack/readonly-kubeconfig.sh    # short-lived kubeconfig for that ServiceAccount
 ├── deploy/kind/fixed-demo.yaml    # same deployments with the failures fixed
 ├── Makefile
 └── go.mod
@@ -69,8 +71,28 @@ printf '%s\n' \
 
 Tear down: `make kind-down`, then `claude mcp remove infra-mcp`.
 
+## Run it read-only (recommended)
+
+By default the server uses your current kubeconfig, which on kind is cluster-admin. To make "read-only" enforced by Kubernetes rather than promised by the code, run it as a ServiceAccount that can only `get` and `list` pods:
+
+```bash
+kubectl --context kind-infra-mcp apply -f deploy/rbac/readonly.yaml
+hack/readonly-kubeconfig.sh kind-infra-mcp ~/.kube/infra-mcp-readonly 8h
+
+# Prove it: reads work, writes are refused with 403 Forbidden
+KUBECONFIG=~/.kube/infra-mcp-readonly kubectl get pods -A
+KUBECONFIG=~/.kube/infra-mcp-readonly kubectl -n demo delete pod --all
+
+claude mcp remove infra-mcp
+claude mcp add --scope local infra-mcp -- "$(pwd)/bin/infra-mcp" --kubeconfig "$HOME/.kube/infra-mcp-readonly"
+```
+
+The token expires (8h by default) and lives only in `~/.kube/infra-mcp-readonly` (mode 600), never in the repo. Re-run the script when it expires.
+
 ## Safety
 
-- The code only calls `List` on pods. The tool advertises `readOnlyHint: true`, but annotations are hints to the client, not enforcement. Real enforcement (a ServiceAccount with `get/list` only) is the next milestone.
+- Enforcement is RBAC, not code: `deploy/rbac/readonly.yaml` grants `get`/`list` on pods only. `readOnlyHint: true` on the tool is just a hint to the client.
+- Tokens are short-lived (TokenRequest API), not long-lived ServiceAccount secrets.
+- An agent that also has a shell (for example Claude Code in auto mode) can still use *your* admin kubeconfig directly. RBAC protects the MCP path; keep auto mode away from clusters that matter.
 - Free-text messages are truncated to 300 characters and results are capped at 200 pods.
 - stdout carries the protocol, so all logs go to stderr.

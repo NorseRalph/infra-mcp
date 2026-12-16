@@ -1,0 +1,41 @@
+# Read-only identity for infra-mcp. The MCP server's tools are written to be
+# read-only, but this is what *enforces* it: even if the code (or an agent
+# misusing its credentials) tried to write, the API server would answer 403.
+#
+# Least privilege: grant only the verbs and resources the tools actually use.
+# Add rules here when a new tool needs them, never "*".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: infra-mcp
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: infra-mcp-reader
+  namespace: infra-mcp
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: infra-mcp-reader
+rules:
+  # k8s_unhealthy_pods lists pods. No secrets, no configmaps, no exec, no logs yet.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+# ClusterRoleBinding = across all namespaces. To limit infra-mcp to one
+# namespace, use a RoleBinding in that namespace instead.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: infra-mcp-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: infra-mcp-reader
+subjects:
+  - kind: ServiceAccount
+    name: infra-mcp-reader
+    namespace: infra-mcp

@@ -36,7 +36,7 @@ func RegisterK8sUnhealthyPods(server *mcp.Server, cs kubernetes.Interface) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "k8s_unhealthy_pods",
 		Description: "List Kubernetes pods that are unhealthy (CrashLoopBackOff, ImagePullBackOff, " +
-			"Unschedulable, Failed, NotReady, non-zero exits) with the most specific reason. Read-only.",
+			"Unschedulable, Failed, NotReady, Flapping, non-zero exits) with the most specific reason. Read-only.",
 		Annotations: &mcp.ToolAnnotations{
 			Title:          "Unhealthy Kubernetes pods",
 			ReadOnlyHint:   true,
