@@ -12,7 +12,7 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in 
 
 | Tool | What it does | Writes? |
 |---|---|---|
-| `k8s_unhealthy_pods` | Lists pods that are CrashLoopBackOff, ImagePullBackOff, Unschedulable, Failed, NotReady, Flapping (Running now but restarted 3+ times in the last 10 minutes) or exited non-zero, with the most specific reason. Args: `namespace` (empty = all), `limit` (default 50, max 200). | No |
+| `k8s_unhealthy_pods` | Lists pods that are CrashLoopBackOff, ImagePullBackOff, Unschedulable, Failed, NotReady (after a 1-minute startup grace), Flapping (Running now but restarted 3+ times in the last 10 minutes), stuck in ContainerCreating/PodInitializing for 5+ minutes (usually a missing ConfigMap, Secret or volume) or exited non-zero, with the most specific reason. Args: `namespace` (empty = all), `limit` (default 50, max 200). | No |
 
 ## Architecture
 

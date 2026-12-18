@@ -21,9 +21,22 @@ const (
 	flapWindow   = 10 * time.Minute
 )
 
+// Grace periods for states that are normal briefly but a problem if they last.
+// A pod waiting on a missing ConfigMap, Secret or volume sits in
+// ContainerCreating forever; a container that just started may not have
+// passed its readiness probe yet.
+const (
+	stuckStartupAfter = 5 * time.Minute
+	notReadyGrace     = time.Minute
+)
+
 // maxMessageLen caps free-text fields from the API server so one noisy pod
 // cannot flood the model's context window.
 const maxMessageLen = 300
+
+// listPageSize bounds each List call so large clusters are read in pages
+// instead of one huge response.
+const listPageSize = 500
 
 // PodIssue is one unhealthy pod, flattened to what an operator needs first.
 type PodIssue struct {
@@ -41,28 +54,34 @@ type PodIssue struct {
 // the unhealthy ones, sorted by namespace/name, plus the total count before
 // truncation to limit.
 func ListUnhealthyPods(ctx context.Context, cs kubernetes.Interface, namespace string, limit int, now time.Time) ([]PodIssue, int, error) {
-	list, err := cs.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return nil, 0, fmt.Errorf("list pods: %w", err)
-	}
-
 	var issues []PodIssue
-	for i := range list.Items {
-		p := &list.Items[i]
-		reason, msg, bad := Classify(p, now)
-		if !bad {
-			continue
+	opts := metav1.ListOptions{Limit: listPageSize}
+	for {
+		list, err := cs.CoreV1().Pods(namespace).List(ctx, opts)
+		if err != nil {
+			return nil, 0, fmt.Errorf("list pods: %w", err)
 		}
-		issues = append(issues, PodIssue{
-			Namespace: p.Namespace,
-			Name:      p.Name,
-			Phase:     string(p.Status.Phase),
-			Reason:    reason,
-			Message:   truncate(msg, maxMessageLen),
-			Restarts:  restarts(p),
-			Node:      p.Spec.NodeName,
-			Age:       now.Sub(p.CreationTimestamp.Time).Round(time.Second).String(),
-		})
+		for i := range list.Items {
+			p := &list.Items[i]
+			reason, msg, bad := Classify(p, now)
+			if !bad {
+				continue
+			}
+			issues = append(issues, PodIssue{
+				Namespace: p.Namespace,
+				Name:      p.Name,
+				Phase:     string(p.Status.Phase),
+				Reason:    reason,
+				Message:   truncate(msg, maxMessageLen),
+				Restarts:  restarts(p),
+				Node:      p.Spec.NodeName,
+				Age:       now.Sub(p.CreationTimestamp.Time).Round(time.Second).String(),
+			})
+		}
+		if list.Continue == "" {
+			break
+		}
+		opts.Continue = list.Continue
 	}
 
 	sort.Slice(issues, func(i, j int) bool {
@@ -103,7 +122,14 @@ func Classify(p *corev1.Pod, now time.Time) (reason, message string, unhealthy b
 	// app containers never start.
 	statuses := append(append([]corev1.ContainerStatus{}, p.Status.InitContainerStatuses...), p.Status.ContainerStatuses...)
 	for _, cs := range statuses {
-		if w := cs.State.Waiting; w != nil && !isNormalStartup(w.Reason) {
+		if w := cs.State.Waiting; w != nil && isNormalStartup(w.Reason) {
+			if age := now.Sub(p.CreationTimestamp.Time); age >= stuckStartupAfter {
+				return "Stuck" + w.Reason, fmt.Sprintf("container %q has been in %s for %s; often a missing ConfigMap, Secret or volume",
+					cs.Name, w.Reason, age.Round(time.Second)), true
+			}
+			continue
+		}
+		if w := cs.State.Waiting; w != nil {
 			msg := w.Message
 			if t := cs.LastTerminationState.Terminated; t != nil {
 				msg = fmt.Sprintf("container %q last exit code %d (%s). %s", cs.Name, t.ExitCode, t.Reason, msg)
@@ -115,10 +141,10 @@ func Classify(p *corev1.Pod, now time.Time) (reason, message string, unhealthy b
 		}
 	}
 
-	// Running but failing its readiness probe.
+	// Running but failing its readiness probe, past the startup grace period.
 	if p.Status.Phase == corev1.PodRunning {
 		for _, cs := range p.Status.ContainerStatuses {
-			if !cs.Ready && cs.State.Running != nil {
+			if !cs.Ready && cs.State.Running != nil && now.Sub(cs.State.Running.StartedAt.Time) >= notReadyGrace {
 				return "NotReady", fmt.Sprintf("container %q is running but not ready", cs.Name), true
 			}
 		}
@@ -137,8 +163,7 @@ func Classify(p *corev1.Pod, now time.Time) (reason, message string, unhealthy b
 }
 
 // isNormalStartup reports waiting reasons that are expected while a healthy
-// pod starts. Trade-off: a pod stuck in ContainerCreating for an hour is
-// missed here; a future version should add an age threshold.
+// pod starts. Classify reports them only after stuckStartupAfter.
 func isNormalStartup(reason string) bool {
 	return reason == "ContainerCreating" || reason == "PodInitializing"
 }
