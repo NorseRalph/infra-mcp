@@ -1,11 +1,12 @@
 CLUSTER := infra-mcp
 CONTEXT := kind-$(CLUSTER)
 BIN     := bin/infra-mcp
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 .PHONY: build test vet kind-up demo-up kind-down
 
 build:
-	go build -o $(BIN) ./cmd/infra-mcp
+	go build -ldflags "-X main.version=$(VERSION)" -o $(BIN) ./cmd/infra-mcp
 
 # Unit tests plus the in-memory MCP client<->server tests.
 test:
