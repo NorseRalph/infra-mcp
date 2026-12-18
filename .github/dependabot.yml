@@ -1,0 +1,21 @@
+# Weekly update PRs. Actions stay pinned to commit SHAs; Dependabot bumps the
+# SHA and the version comment together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    groups:
+      # client-go, api and apimachinery must move together.
+      k8s:
+        patterns: ["k8s.io/*"]
