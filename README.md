@@ -6,7 +6,7 @@
 
 The demo passes `--allowedTools mcp__infra-mcp__k8s_unhealthy_pods` because `claude -p` cannot show permission prompts; it pre-approves only that one read-only tool.
 
-A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in Go that lets an AI assistant inspect infrastructure: unhealthy Kubernetes pods and Terraform plans. It runs over stdio and never changes anything.
+A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in Go that lets an AI assistant inspect infrastructure: unhealthy Kubernetes pods, Terraform plans and failed GitHub Actions runs. It runs over stdio and never changes anything.
 
 ## Tools
 
@@ -14,6 +14,7 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in 
 |---|---|---|
 | `k8s_unhealthy_pods` | Lists pods that are CrashLoopBackOff, ImagePullBackOff, Unschedulable, Failed, NotReady (after a 1-minute startup grace), Flapping (Running now but restarted 3+ times in the last 10 minutes), stuck in ContainerCreating/PodInitializing for 5+ minutes (usually a missing ConfigMap, Secret or volume) or exited non-zero, with the most specific reason. Args: `namespace` (empty = all), `limit` (default 50, max 200). | No |
 | `terraform_plan_summary` | Summarises a Terraform JSON plan: counts, then every create, update, replace and delete, destructive changes first, with changed attribute names and what forces each replacement. Returns names only, never values. Off unless `--plan-dir` is set. Args: `plan_file` (relative to `--plan-dir`), `limit`. | No |
+| `ci_failed_runs` | Latest failed GitHub Actions runs for an allowlisted repo: workflow, branch, commit, failed jobs and steps, and the last lines of each failed job's log with credentials redacted. Off unless `--github-repos` is set. Args: `repo` (owner/name), `branch`, `limit` (default 3, max 10), `log_lines` (default 40, max 200). | No |
 
 ## Architecture
 
@@ -43,6 +44,9 @@ infra-mcp/
 ├── internal/tools/terraform_plan_summary.go    # MCP tool, reads only inside --plan-dir
 ├── deploy/terraform-demo/main.tf  # local-only providers; stage 1 -> 2 gives every change type
 ├── hack/demo-plan.sh              # regenerates demo-plan.json (needs terraform)
+├── internal/github/client.go      # read-only GitHub Actions client, log tail
+├── internal/github/redact.go      # strips tokens, keys and passwords from log text
+├── internal/tools/ci_failed_runs.go  # MCP tool, allowlisted repos only
 ├── Makefile
 └── go.mod
 ```
@@ -128,6 +132,21 @@ Then ask Claude: *"Review my-change.json. What gets destroyed, and why is anythi
 
 To try it without a Terraform project, use the bundled demo plan with `--plan-dir "$(pwd)/internal/terraform/testdata"` and ask about `demo-plan.json`. It deletes a file holding a (fake) secret, replaces a resource because `prefix` changed, updates one in place and creates one.
 
+## GitHub Actions
+
+Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) with access to only the repos you want, and only **Actions: read** and **Metadata: read**. Read-only is then enforced by GitHub, the same way RBAC enforces it for Kubernetes. Job logs need a token even for public repos.
+
+```bash
+read -rs GITHUB_TOKEN && export GITHUB_TOKEN   # paste the token; it is not echoed or saved in shell history
+claude mcp remove infra-mcp
+claude mcp add -e GITHUB_TOKEN="$GITHUB_TOKEN" --scope local infra-mcp -- "$(pwd)/bin/infra-mcp" \
+  --kubeconfig "$HOME/.kube/infra-mcp-readonly" --github-repos NorseRalph/infra-mcp
+```
+
+`-e` stores the token in your local `~/.claude.json` (never in this repo). `--scope local` keeps it out of the shared `.mcp.json`.
+
+Then ask Claude: *"Why did the last CI run on infra-mcp fail?"*
+
 ## Safety
 
 - Enforcement is RBAC, not code: `deploy/rbac/readonly.yaml` grants `get`/`list` on pods only. `readOnlyHint: true` on the tool is just a hint to the client.
@@ -138,3 +157,6 @@ To try it without a Terraform project, use the bundled demo plan with `--plan-di
 - A Terraform JSON plan contains every value in plain text, sensitive ones included. `terraform_plan_summary` returns attribute names only; a test plants a fake secret in the demo plan and fails if it ever appears in the output.
 - The Terraform tool is off by default. With `--plan-dir`, files are opened through Go's `os.Root`, so `../` paths, absolute paths and symlinks that leave the folder are refused. Plans over 50 MiB are rejected.
 - Terraform state and plan files can contain secrets; `.gitignore` keeps the demo's out of the repo.
+- `ci_failed_runs` only reads repos passed in `--github-repos`; anything else is refused before a request is made. It only sends GET requests.
+- The GitHub token is read from `$GITHUB_TOKEN`, never a flag (flags show up in `ps` and shell history). Job logs redirect to blob storage; the client drops the token on any redirect to a different host:port, and a test checks it.
+- Log tails are cleaned (timestamps, colour codes), cut to 400 characters a line, and redacted for GitHub/AWS/Slack/Anthropic keys, JWTs, private keys, URL credentials and `password=`-style assignments. Redaction is best effort, which is why the token should be scoped to read-only and to the repos you choose.

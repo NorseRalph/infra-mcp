@@ -10,12 +10,14 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/clientcmd"
 
+	"github.com/NorseRalph/infra-mcp/internal/github"
 	"github.com/NorseRalph/infra-mcp/internal/tools"
 )
 
@@ -34,6 +36,8 @@ func run() error {
 	kubeContext := flag.String("context", "", "kubeconfig context to use (default: current-context)")
 	enableK8s := flag.Bool("k8s", true, "enable Kubernetes tools (needs a kubeconfig)")
 	planDir := flag.String("plan-dir", "", "directory of Terraform JSON plans that terraform_plan_summary may read (tool disabled if empty)")
+	githubRepos := flag.String("github-repos", "", "comma-separated owner/name repos that ci_failed_runs may read (tool disabled if empty); token from $GITHUB_TOKEN")
+	githubAPI := flag.String("github-api", "https://api.github.com", "GitHub API base URL (change for GitHub Enterprise)")
 	flag.Parse()
 
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
@@ -60,8 +64,19 @@ func run() error {
 		slog.Info("terraform_plan_summary enabled", "plan_dir", *planDir)
 	}
 
-	if !*enableK8s && *planDir == "" {
-		return errors.New("no tools enabled: drop -k8s=false or set --plan-dir")
+	// The token comes from the environment, never a flag: flags show up in
+	// `ps` output and shell history.
+	if *githubRepos != "" {
+		token := os.Getenv("GITHUB_TOKEN")
+		if token == "" {
+			slog.Warn("GITHUB_TOKEN not set: public repo run lists work, job logs will not")
+		}
+		tools.RegisterCIFailedRuns(server, github.NewClient(*githubAPI, token), strings.Split(*githubRepos, ","))
+		slog.Info("ci_failed_runs enabled", "repos", *githubRepos)
+	}
+
+	if !*enableK8s && *planDir == "" && *githubRepos == "" {
+		return errors.New("no tools enabled: drop -k8s=false, or set --plan-dir or --github-repos")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
