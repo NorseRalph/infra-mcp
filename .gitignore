@@ -1,3 +1,8 @@
 /bin/
 *.out
 .env
+# Terraform demo working files (state can hold secrets)
+deploy/terraform-demo/.terraform/
+deploy/terraform-demo/*.tfstate*
+deploy/terraform-demo/*.tfplan
+deploy/terraform-demo/.out/

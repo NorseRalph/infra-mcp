@@ -1,0 +1,543 @@
+{
+    "format_version": "1.2",
+    "terraform_version": "1.17.3",
+    "variables": {
+        "db_password": {
+            "value": "demo-not-a-real-secret"
+        },
+        "stage": {
+            "value": "2"
+        }
+    },
+    "planned_values": {
+        "root_module": {
+            "resources": [
+                {
+                    "address": "local_file.readme",
+                    "mode": "managed",
+                    "type": "local_file",
+                    "name": "readme",
+                    "provider_name": "registry.terraform.io/hashicorp/local",
+                    "schema_version": 0,
+                    "values": {
+                        "content": "managed by terraform",
+                        "content_base64": null,
+                        "content_base64sha256": "WG5oqUoatjCINvx3ejx50QfzXWkiHNIeWLW2GQRQIY4=",
+                        "content_base64sha512": "oyLAYpJwxBAs7/ld6aiwP0x4Yx2GY1SlUuTccFjWZWeVhu7Rg7UXNfxpD84N+Zg2DnPNxQA9VfZNZwrwlP01kw==",
+                        "content_md5": "7ec8f468b07fceeb4af8dce2eda56ef3",
+                        "content_sha1": "24089833e9a3b5e3734ace37619442af01d091ee",
+                        "content_sha256": "586e68a94a1ab6308836fc777a3c79d107f35d69221cd21e58b5b6190450218e",
+                        "content_sha512": "a322c0629270c4102ceff95de9a8b03f4c78631d866354a552e4dc7058d665679586eed183b51735fc690fce0df998360e73cdc5003d55f64d670af094fd3593",
+                        "directory_permission": "0777",
+                        "file_permission": "0777",
+                        "filename": "./.out/README.txt",
+                        "id": "24089833e9a3b5e3734ace37619442af01d091ee",
+                        "sensitive_content": null,
+                        "source": null
+                    },
+                    "sensitive_values": {
+                        "sensitive_content": true
+                    }
+                },
+                {
+                    "address": "null_resource.cache_warmer[0]",
+                    "mode": "managed",
+                    "type": "null_resource",
+                    "name": "cache_warmer",
+                    "index": 0,
+                    "provider_name": "registry.terraform.io/hashicorp/null",
+                    "schema_version": 0,
+                    "values": {
+                        "triggers": {}
+                    },
+                    "sensitive_values": {
+                        "triggers": {}
+                    }
+                },
+                {
+                    "address": "random_pet.app_name",
+                    "mode": "managed",
+                    "type": "random_pet",
+                    "name": "app_name",
+                    "provider_name": "registry.terraform.io/hashicorp/random",
+                    "schema_version": 0,
+                    "values": {
+                        "keepers": null,
+                        "length": 2,
+                        "prefix": "prod",
+                        "separator": "-"
+                    },
+                    "sensitive_values": {}
+                },
+                {
+                    "address": "terraform_data.app_config",
+                    "mode": "managed",
+                    "type": "terraform_data",
+                    "name": "app_config",
+                    "provider_name": "terraform.io/builtin/terraform",
+                    "schema_version": 0,
+                    "values": {
+                        "id": "c53980c1-160a-9091-faee-9231ad03e43b",
+                        "input": {
+                            "image": "nginx:1.27-alpine",
+                            "replicas": 3
+                        },
+                        "store": null,
+                        "triggers_replace": null
+                    },
+                    "sensitive_values": {
+                        "input": {},
+                        "output": {}
+                    }
+                }
+            ]
+        }
+    },
+    "resource_changes": [
+        {
+            "address": "local_file.readme",
+            "mode": "managed",
+            "type": "local_file",
+            "name": "readme",
+            "provider_name": "registry.terraform.io/hashicorp/local",
+            "change": {
+                "actions": [
+                    "no-op"
+                ],
+                "before": {
+                    "content": "managed by terraform",
+                    "content_base64": null,
+                    "content_base64sha256": "WG5oqUoatjCINvx3ejx50QfzXWkiHNIeWLW2GQRQIY4=",
+                    "content_base64sha512": "oyLAYpJwxBAs7/ld6aiwP0x4Yx2GY1SlUuTccFjWZWeVhu7Rg7UXNfxpD84N+Zg2DnPNxQA9VfZNZwrwlP01kw==",
+                    "content_md5": "7ec8f468b07fceeb4af8dce2eda56ef3",
+                    "content_sha1": "24089833e9a3b5e3734ace37619442af01d091ee",
+                    "content_sha256": "586e68a94a1ab6308836fc777a3c79d107f35d69221cd21e58b5b6190450218e",
+                    "content_sha512": "a322c0629270c4102ceff95de9a8b03f4c78631d866354a552e4dc7058d665679586eed183b51735fc690fce0df998360e73cdc5003d55f64d670af094fd3593",
+                    "directory_permission": "0777",
+                    "file_permission": "0777",
+                    "filename": "./.out/README.txt",
+                    "id": "24089833e9a3b5e3734ace37619442af01d091ee",
+                    "sensitive_content": null,
+                    "source": null
+                },
+                "after": {
+                    "content": "managed by terraform",
+                    "content_base64": null,
+                    "content_base64sha256": "WG5oqUoatjCINvx3ejx50QfzXWkiHNIeWLW2GQRQIY4=",
+                    "content_base64sha512": "oyLAYpJwxBAs7/ld6aiwP0x4Yx2GY1SlUuTccFjWZWeVhu7Rg7UXNfxpD84N+Zg2DnPNxQA9VfZNZwrwlP01kw==",
+                    "content_md5": "7ec8f468b07fceeb4af8dce2eda56ef3",
+                    "content_sha1": "24089833e9a3b5e3734ace37619442af01d091ee",
+                    "content_sha256": "586e68a94a1ab6308836fc777a3c79d107f35d69221cd21e58b5b6190450218e",
+                    "content_sha512": "a322c0629270c4102ceff95de9a8b03f4c78631d866354a552e4dc7058d665679586eed183b51735fc690fce0df998360e73cdc5003d55f64d670af094fd3593",
+                    "directory_permission": "0777",
+                    "file_permission": "0777",
+                    "filename": "./.out/README.txt",
+                    "id": "24089833e9a3b5e3734ace37619442af01d091ee",
+                    "sensitive_content": null,
+                    "source": null
+                },
+                "after_unknown": {},
+                "before_sensitive": {
+                    "sensitive_content": true
+                },
+                "after_sensitive": {
+                    "sensitive_content": true
+                }
+            }
+        },
+        {
+            "address": "local_sensitive_file.db_creds[0]",
+            "mode": "managed",
+            "type": "local_sensitive_file",
+            "name": "db_creds",
+            "index": 0,
+            "provider_name": "registry.terraform.io/hashicorp/local",
+            "change": {
+                "actions": [
+                    "delete"
+                ],
+                "before": {
+                    "content": "demo-not-a-real-secret",
+                    "content_base64": null,
+                    "content_base64sha256": "LQPjqKXrquGDObBhbtAGGupOnUoRhuSF2sUJVXcJYAE=",
+                    "content_base64sha512": "j+VDNMC4vbjiOmzT8Q4Zp6twC4ABA5ge6bh/MveXOq0HLB+SX8g5/ak3z6D68pzwG8MiJdOcXOW4AiPw0dZeoQ==",
+                    "content_md5": "12c08a297affce2fc7e48f54200c8dc8",
+                    "content_sha1": "079d25e00bb3734067a1bdf60035913d82e56be4",
+                    "content_sha256": "2d03e3a8a5ebaae18339b0616ed0061aea4e9d4a1186e485dac5095577096001",
+                    "content_sha512": "8fe54334c0b8bdb8e23a6cd3f10e19a7ab700b800103981ee9b87f32f7973aad072c1f925fc839fda937cfa0faf29cf01bc32225d39c5ce5b80223f0d1d65ea1",
+                    "directory_permission": "0700",
+                    "file_permission": "0700",
+                    "filename": "./.out/db-creds.txt",
+                    "id": "079d25e00bb3734067a1bdf60035913d82e56be4",
+                    "source": null
+                },
+                "after": null,
+                "after_unknown": {},
+                "before_sensitive": {
+                    "content": true,
+                    "content_base64": true
+                },
+                "after_sensitive": false
+            },
+            "action_reason": "delete_because_count_index"
+        },
+        {
+            "address": "null_resource.cache_warmer[0]",
+            "mode": "managed",
+            "type": "null_resource",
+            "name": "cache_warmer",
+            "index": 0,
+            "provider_name": "registry.terraform.io/hashicorp/null",
+            "change": {
+                "actions": [
+                    "create"
+                ],
+                "before": null,
+                "after": {
+                    "triggers": {}
+                },
+                "after_unknown": {
+                    "id": true,
+                    "triggers": {
+                        "app": true
+                    }
+                },
+                "before_sensitive": false,
+                "after_sensitive": {
+                    "triggers": {}
+                }
+            }
+        },
+        {
+            "address": "random_pet.app_name",
+            "mode": "managed",
+            "type": "random_pet",
+            "name": "app_name",
+            "provider_name": "registry.terraform.io/hashicorp/random",
+            "change": {
+                "actions": [
+                    "delete",
+                    "create"
+                ],
+                "before": {
+                    "id": "demo-merry-lizard",
+                    "keepers": null,
+                    "length": 2,
+                    "prefix": "demo",
+                    "separator": "-"
+                },
+                "after": {
+                    "keepers": null,
+                    "length": 2,
+                    "prefix": "prod",
+                    "separator": "-"
+                },
+                "after_unknown": {
+                    "id": true
+                },
+                "before_sensitive": {},
+                "after_sensitive": {},
+                "replace_paths": [
+                    [
+                        "prefix"
+                    ]
+                ]
+            },
+            "action_reason": "replace_because_cannot_update"
+        },
+        {
+            "address": "terraform_data.app_config",
+            "mode": "managed",
+            "type": "terraform_data",
+            "name": "app_config",
+            "provider_name": "terraform.io/builtin/terraform",
+            "change": {
+                "actions": [
+                    "update"
+                ],
+                "before": {
+                    "id": "c53980c1-160a-9091-faee-9231ad03e43b",
+                    "input": {
+                        "image": "nginx:1.27-alpine",
+                        "replicas": 2
+                    },
+                    "output": {
+                        "image": "nginx:1.27-alpine",
+                        "replicas": 2
+                    },
+                    "store": null,
+                    "triggers_replace": null
+                },
+                "after": {
+                    "id": "c53980c1-160a-9091-faee-9231ad03e43b",
+                    "input": {
+                        "image": "nginx:1.27-alpine",
+                        "replicas": 3
+                    },
+                    "store": null,
+                    "triggers_replace": null
+                },
+                "after_unknown": {
+                    "input": {},
+                    "output": true
+                },
+                "before_sensitive": {
+                    "input": {},
+                    "output": {}
+                },
+                "after_sensitive": {
+                    "input": {},
+                    "output": {}
+                }
+            }
+        }
+    ],
+    "prior_state": {
+        "format_version": "1.0",
+        "terraform_version": "1.17.3",
+        "values": {
+            "root_module": {
+                "resources": [
+                    {
+                        "address": "local_file.readme",
+                        "mode": "managed",
+                        "type": "local_file",
+                        "name": "readme",
+                        "provider_name": "registry.terraform.io/hashicorp/local",
+                        "schema_version": 0,
+                        "values": {
+                            "content": "managed by terraform",
+                            "content_base64": null,
+                            "content_base64sha256": "WG5oqUoatjCINvx3ejx50QfzXWkiHNIeWLW2GQRQIY4=",
+                            "content_base64sha512": "oyLAYpJwxBAs7/ld6aiwP0x4Yx2GY1SlUuTccFjWZWeVhu7Rg7UXNfxpD84N+Zg2DnPNxQA9VfZNZwrwlP01kw==",
+                            "content_md5": "7ec8f468b07fceeb4af8dce2eda56ef3",
+                            "content_sha1": "24089833e9a3b5e3734ace37619442af01d091ee",
+                            "content_sha256": "586e68a94a1ab6308836fc777a3c79d107f35d69221cd21e58b5b6190450218e",
+                            "content_sha512": "a322c0629270c4102ceff95de9a8b03f4c78631d866354a552e4dc7058d665679586eed183b51735fc690fce0df998360e73cdc5003d55f64d670af094fd3593",
+                            "directory_permission": "0777",
+                            "file_permission": "0777",
+                            "filename": "./.out/README.txt",
+                            "id": "24089833e9a3b5e3734ace37619442af01d091ee",
+                            "sensitive_content": null,
+                            "source": null
+                        },
+                        "sensitive_values": {
+                            "sensitive_content": true
+                        }
+                    },
+                    {
+                        "address": "local_sensitive_file.db_creds[0]",
+                        "mode": "managed",
+                        "type": "local_sensitive_file",
+                        "name": "db_creds",
+                        "index": 0,
+                        "provider_name": "registry.terraform.io/hashicorp/local",
+                        "schema_version": 0,
+                        "values": {
+                            "content": "demo-not-a-real-secret",
+                            "content_base64": null,
+                            "content_base64sha256": "LQPjqKXrquGDObBhbtAGGupOnUoRhuSF2sUJVXcJYAE=",
+                            "content_base64sha512": "j+VDNMC4vbjiOmzT8Q4Zp6twC4ABA5ge6bh/MveXOq0HLB+SX8g5/ak3z6D68pzwG8MiJdOcXOW4AiPw0dZeoQ==",
+                            "content_md5": "12c08a297affce2fc7e48f54200c8dc8",
+                            "content_sha1": "079d25e00bb3734067a1bdf60035913d82e56be4",
+                            "content_sha256": "2d03e3a8a5ebaae18339b0616ed0061aea4e9d4a1186e485dac5095577096001",
+                            "content_sha512": "8fe54334c0b8bdb8e23a6cd3f10e19a7ab700b800103981ee9b87f32f7973aad072c1f925fc839fda937cfa0faf29cf01bc32225d39c5ce5b80223f0d1d65ea1",
+                            "directory_permission": "0700",
+                            "file_permission": "0700",
+                            "filename": "./.out/db-creds.txt",
+                            "id": "079d25e00bb3734067a1bdf60035913d82e56be4",
+                            "source": null
+                        },
+                        "sensitive_values": {
+                            "content": true,
+                            "content_base64": true
+                        }
+                    },
+                    {
+                        "address": "random_pet.app_name",
+                        "mode": "managed",
+                        "type": "random_pet",
+                        "name": "app_name",
+                        "provider_name": "registry.terraform.io/hashicorp/random",
+                        "schema_version": 0,
+                        "values": {
+                            "id": "demo-merry-lizard",
+                            "keepers": null,
+                            "length": 2,
+                            "prefix": "demo",
+                            "separator": "-"
+                        },
+                        "sensitive_values": {}
+                    },
+                    {
+                        "address": "terraform_data.app_config",
+                        "mode": "managed",
+                        "type": "terraform_data",
+                        "name": "app_config",
+                        "provider_name": "terraform.io/builtin/terraform",
+                        "schema_version": 0,
+                        "values": {
+                            "id": "c53980c1-160a-9091-faee-9231ad03e43b",
+                            "input": {
+                                "image": "nginx:1.27-alpine",
+                                "replicas": 2
+                            },
+                            "output": {
+                                "image": "nginx:1.27-alpine",
+                                "replicas": 2
+                            },
+                            "store": null,
+                            "triggers_replace": null
+                        },
+                        "sensitive_values": {
+                            "input": {},
+                            "output": {}
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "configuration": {
+        "provider_config": {
+            "local": {
+                "name": "local",
+                "full_name": "registry.terraform.io/hashicorp/local",
+                "version_constraint": "~> 2.5"
+            },
+            "null": {
+                "name": "null",
+                "full_name": "registry.terraform.io/hashicorp/null",
+                "version_constraint": "~> 3.2"
+            },
+            "random": {
+                "name": "random",
+                "full_name": "registry.terraform.io/hashicorp/random",
+                "version_constraint": "~> 3.6"
+            },
+            "terraform": {
+                "name": "terraform",
+                "full_name": "terraform.io/builtin/terraform"
+            }
+        },
+        "root_module": {
+            "resources": [
+                {
+                    "address": "local_file.readme",
+                    "mode": "managed",
+                    "type": "local_file",
+                    "name": "readme",
+                    "provider_config_key": "local",
+                    "expressions": {
+                        "content": {
+                            "constant_value": "managed by terraform"
+                        },
+                        "filename": {
+                            "references": [
+                                "path.module"
+                            ]
+                        }
+                    },
+                    "schema_version": 0
+                },
+                {
+                    "address": "local_sensitive_file.db_creds",
+                    "mode": "managed",
+                    "type": "local_sensitive_file",
+                    "name": "db_creds",
+                    "provider_config_key": "local",
+                    "expressions": {
+                        "content": {
+                            "references": [
+                                "var.db_password"
+                            ]
+                        },
+                        "filename": {
+                            "references": [
+                                "path.module"
+                            ]
+                        }
+                    },
+                    "schema_version": 0,
+                    "count_expression": {
+                        "references": [
+                            "var.stage"
+                        ]
+                    }
+                },
+                {
+                    "address": "null_resource.cache_warmer",
+                    "mode": "managed",
+                    "type": "null_resource",
+                    "name": "cache_warmer",
+                    "provider_config_key": "null",
+                    "expressions": {
+                        "triggers": {
+                            "references": [
+                                "random_pet.app_name.id",
+                                "random_pet.app_name"
+                            ]
+                        }
+                    },
+                    "schema_version": 0,
+                    "count_expression": {
+                        "references": [
+                            "var.stage"
+                        ]
+                    }
+                },
+                {
+                    "address": "random_pet.app_name",
+                    "mode": "managed",
+                    "type": "random_pet",
+                    "name": "app_name",
+                    "provider_config_key": "random",
+                    "expressions": {
+                        "prefix": {
+                            "references": [
+                                "var.stage"
+                            ]
+                        }
+                    },
+                    "schema_version": 0
+                },
+                {
+                    "address": "terraform_data.app_config",
+                    "mode": "managed",
+                    "type": "terraform_data",
+                    "name": "app_config",
+                    "provider_config_key": "terraform",
+                    "expressions": {
+                        "input": {
+                            "references": [
+                                "var.stage"
+                            ]
+                        }
+                    },
+                    "schema_version": 0
+                }
+            ],
+            "variables": {
+                "db_password": {
+                    "default": "demo-not-a-real-secret",
+                    "sensitive": true
+                },
+                "stage": {
+                    "default": 1
+                }
+            }
+        }
+    },
+    "relevant_attributes": [
+        {
+            "resource": "random_pet.app_name",
+            "attribute": [
+                "id"
+            ]
+        }
+    ],
+    "timestamp": "2026-12-22T15:32:08Z",
+    "applyable": true,
+    "complete": true,
+    "errored": false
+}

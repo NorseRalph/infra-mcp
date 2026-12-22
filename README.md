@@ -6,13 +6,14 @@
 
 The demo passes `--allowedTools mcp__infra-mcp__k8s_unhealthy_pods` because `claude -p` cannot show permission prompts; it pre-approves only that one read-only tool.
 
-A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in Go that lets an AI assistant inspect infrastructure. Milestone 1 ships one tool, `k8s_unhealthy_pods`, over stdio.
+A read-only [Model Context Protocol](https://modelcontextprotocol.io) server in Go that lets an AI assistant inspect infrastructure: unhealthy Kubernetes pods and Terraform plans. It runs over stdio and never changes anything.
 
 ## Tools
 
 | Tool | What it does | Writes? |
 |---|---|---|
 | `k8s_unhealthy_pods` | Lists pods that are CrashLoopBackOff, ImagePullBackOff, Unschedulable, Failed, NotReady (after a 1-minute startup grace), Flapping (Running now but restarted 3+ times in the last 10 minutes), stuck in ContainerCreating/PodInitializing for 5+ minutes (usually a missing ConfigMap, Secret or volume) or exited non-zero, with the most specific reason. Args: `namespace` (empty = all), `limit` (default 50, max 200). | No |
+| `terraform_plan_summary` | Summarises a Terraform JSON plan: counts, then every create, update, replace and delete, destructive changes first, with changed attribute names and what forces each replacement. Returns names only, never values. Off unless `--plan-dir` is set. Args: `plan_file` (relative to `--plan-dir`), `limit`. | No |
 
 ## Architecture
 
@@ -37,6 +38,11 @@ infra-mcp/
 ├── deploy/rbac/readonly.yaml      # ServiceAccount + ClusterRole: get/list pods only
 ├── hack/readonly-kubeconfig.sh    # short-lived kubeconfig for that ServiceAccount
 ├── deploy/kind/fixed-demo.yaml    # same deployments with the failures fixed
+├── internal/terraform/plan.go     # parse + summarise JSON plans (names only, no values)
+├── internal/terraform/testdata/demo-plan.json  # generated demo plan, fake secret inside
+├── internal/tools/terraform_plan_summary.go    # MCP tool, reads only inside --plan-dir
+├── deploy/terraform-demo/main.tf  # local-only providers; stage 1 -> 2 gives every change type
+├── hack/demo-plan.sh              # regenerates demo-plan.json (needs terraform)
 ├── Makefile
 └── go.mod
 ```
@@ -102,6 +108,26 @@ claude mcp add --scope local infra-mcp -- "$(pwd)/bin/infra-mcp" --kubeconfig "$
 
 The token expires (8h by default) and lives only in `~/.kube/infra-mcp-readonly` (mode 600), never in the repo. Re-run the script when it expires.
 
+## Terraform plans
+
+`terraform_plan_summary` reads plans you already produced; it never runs Terraform. Point `--plan-dir` at a folder of JSON plans:
+
+```bash
+# In your Terraform project:
+terraform plan -out=plan.tfplan
+terraform show -json plan.tfplan > ~/plans/my-change.json
+
+# Register the server with the Terraform tool enabled
+# (add -k8s=false if you only want Terraform):
+claude mcp remove infra-mcp
+claude mcp add --scope local infra-mcp -- "$(pwd)/bin/infra-mcp" \
+  --kubeconfig "$HOME/.kube/infra-mcp-readonly" --plan-dir "$HOME/plans"
+```
+
+Then ask Claude: *"Review my-change.json. What gets destroyed, and why is anything being replaced?"*
+
+To try it without a Terraform project, use the bundled demo plan with `--plan-dir "$(pwd)/internal/terraform/testdata"` and ask about `demo-plan.json`. It deletes a file holding a (fake) secret, replaces a resource because `prefix` changed, updates one in place and creates one.
+
 ## Safety
 
 - Enforcement is RBAC, not code: `deploy/rbac/readonly.yaml` grants `get`/`list` on pods only. `readOnlyHint: true` on the tool is just a hint to the client.
@@ -109,3 +135,6 @@ The token expires (8h by default) and lives only in `~/.kube/infra-mcp-readonly`
 - An agent that also has a shell (for example Claude Code in auto mode) can still use *your* admin kubeconfig directly. RBAC protects the MCP path; keep auto mode away from clusters that matter.
 - Free-text messages are truncated to 300 characters and results are capped at 200 pods.
 - stdout carries the protocol, so all logs go to stderr.
+- A Terraform JSON plan contains every value in plain text, sensitive ones included. `terraform_plan_summary` returns attribute names only; a test plants a fake secret in the demo plan and fails if it ever appears in the output.
+- The Terraform tool is off by default. With `--plan-dir`, files are opened through Go's `os.Root`, so `../` paths, absolute paths and symlinks that leave the folder are refused. Plans over 50 MiB are rejected.
+- Terraform state and plan files can contain secrets; `.gitignore` keeps the demo's out of the repo.

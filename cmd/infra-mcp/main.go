@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -31,17 +32,37 @@ func main() {
 func run() error {
 	kubeconfig := flag.String("kubeconfig", "", "path to kubeconfig (default: $KUBECONFIG or ~/.kube/config)")
 	kubeContext := flag.String("context", "", "kubeconfig context to use (default: current-context)")
+	enableK8s := flag.Bool("k8s", true, "enable Kubernetes tools (needs a kubeconfig)")
+	planDir := flag.String("plan-dir", "", "directory of Terraform JSON plans that terraform_plan_summary may read (tool disabled if empty)")
 	flag.Parse()
 
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
 
-	cs, err := newClientset(*kubeconfig, *kubeContext)
-	if err != nil {
-		return err
+	server := mcp.NewServer(&mcp.Implementation{Name: "infra-mcp", Version: version}, nil)
+
+	if *enableK8s {
+		cs, err := newClientset(*kubeconfig, *kubeContext)
+		if err != nil {
+			return fmt.Errorf("%w (use -k8s=false to run without Kubernetes tools)", err)
+		}
+		tools.RegisterK8sUnhealthyPods(server, cs)
 	}
 
-	server := mcp.NewServer(&mcp.Implementation{Name: "infra-mcp", Version: version}, nil)
-	tools.RegisterK8sUnhealthyPods(server, cs)
+	// Opt-in: without --plan-dir the Terraform tool is not even registered,
+	// so the server cannot read any file by default.
+	if *planDir != "" {
+		root, err := os.OpenRoot(*planDir)
+		if err != nil {
+			return fmt.Errorf("open --plan-dir: %w", err)
+		}
+		defer func() { _ = root.Close() }()
+		tools.RegisterTerraformPlanSummary(server, root)
+		slog.Info("terraform_plan_summary enabled", "plan_dir", *planDir)
+	}
+
+	if !*enableK8s && *planDir == "" {
+		return errors.New("no tools enabled: drop -k8s=false or set --plan-dir")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
